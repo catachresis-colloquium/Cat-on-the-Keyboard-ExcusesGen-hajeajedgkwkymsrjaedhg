@@ -115,6 +115,16 @@ test("gullibility is bounded and drops when context reduces it", () => {
   assert.equal(gullibility({ d: 99, intent: "fuck" }, {}), 0);
 });
 
+test("buildExcuse respects the requested intent (regression: codex P2)", () => {
+  const x = buildExcuse({ animal: "cat", seed: 11, intent: "bastard" });
+  assert.equal(x.intent, "bastard");
+  assert.ok(["basted", "bastion", "bassoon"].includes(x.plausible));
+});
+
+test("closestPlausible rejects an unknown intent", () => {
+  assert.throws(() => closestPlausible("abc", "no-such-intent"), /unknown intent/);
+});
+
 test("buildExcuse is deterministic and carries the elephant popup only for elephants", () => {
   const a = buildExcuse({ animal: "cat", seed: 11, name: "Boss" });
   const b = buildExcuse({ animal: "cat", seed: 11, name: "Boss" });

@@ -163,12 +163,17 @@ export function levenshtein(a, b) {
 }
 
 // ---- closest plausible match ----------------------------------------------
-// Among every candidate (lexicon substitutions for every key, plus the
-// Levenshtein-closest phrase), pick the one nearest to the animal's raw text.
-export function closestPlausible(raw) {
+// Pick the lexicon substitution nearest to the animal's raw text. If `intent`
+// is given, only that intent's substitutions are candidates, so the result
+// matches the phrase the caller asked for. An unknown intent fails loudly.
+export function closestPlausible(raw, intent = null) {
+  if (intent !== null && !Object.hasOwn(NEAR_MISS, intent)) {
+    throw new Error(`unknown intent: ${intent}`);
+  }
   const cands = [];
-  for (const [intent, subs] of Object.entries(NEAR_MISS)) {
-    for (const s of subs) cands.push({ intent, text: s });
+  for (const [key, subs] of Object.entries(NEAR_MISS)) {
+    if (intent !== null && key !== intent) continue;
+    for (const s of subs) cands.push({ intent: key, text: s });
   }
   let best = null;
   for (const c of cands) {
@@ -224,7 +229,7 @@ export const ELEPHANT_POPUP = {
 export function buildExcuse({ animal, seed, intent = "fuck", name = "", context = {} }, r = rng(seed ^ 0x9e3779b9)) {
   const events = typeAs(animal, seed, 12);
   const raw = render(events);
-  const near = closestPlausible(raw);
+  const near = closestPlausible(raw, intent);
   const addressee = pickAddress(name, r);
   return {
     animal,
