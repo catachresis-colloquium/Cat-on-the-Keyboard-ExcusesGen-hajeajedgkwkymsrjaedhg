@@ -21,3 +21,17 @@ test("page policy lists the hash of every inline script and style, nothing unsaf
     }
   }
 });
+
+// Browsers will not load a second file from a saved page, so index.html carries
+// its own copy of src/core.js. Edit core.js, then paste it between the markers
+// with each leading "export " removed.
+test("the page's copy of the game logic matches src/core.js", () => {
+  const core = readFileSync(new URL("../src/core.js", import.meta.url), "utf8");
+  const copy = html.match(/\/\/ BEGIN core\.js\n([\s\S]*?)\/\/ END core\.js\n/);
+  assert.ok(copy, "core.js markers not found in index.html");
+  assert.equal(copy[1], core.replace(/^export /gm, ""));
+});
+
+test("the page loads no other file, so it runs when opened directly", () => {
+  assert.ok(!/\bimport[\s({]+[^\n]*["']\.|<script[^>]+src=/.test(html));
+});
